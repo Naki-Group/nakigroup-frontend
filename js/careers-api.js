@@ -78,7 +78,9 @@
       const loc = escapeHtml(job.location || 'Phnom Penh');
       const type = escapeHtml(job.job_type || 'Full-Time');
       const title = escapeHtml(job.title);
-      const desc = escapeHtml(job.description || '');
+      const rawDesc = job.description || '';
+      const desc = escapeHtml(rawDesc);
+      const isLongDesc = rawDesc.length > 160 || rawDesc.indexOf('\n') !== -1;
 
       html += `
         <div class="job-card" data-aos="fade-up" data-aos-delay="${delay}">
@@ -89,7 +91,8 @@
               <span class="job-badge"><i class="fa fa-map-marker"></i> ${loc}</span>
               <span class="job-badge badge-type"><i class="fa fa-clock-o"></i> ${type}</span>
             </div>
-            <p class="job-desc">${desc}</p>
+            <p class="job-desc" id="job-desc-${job.id}">${desc}</p>
+            ${isLongDesc ? `<button type="button" class="job-read-more-btn" onclick="toggleJobDesc(${job.id}, this)">Read More</button>` : ''}
           </div>
           <div class="job-action">
             <a href="#quick-apply" class="btn btn-primary text-white" onclick="selectJobForApply(${job.id}, '${escapeQuote(title)}')">Apply Now</a>
@@ -146,6 +149,16 @@
     options += '<option value="">Other / Spontaneous Application</option>';
     positionSelect.innerHTML = options;
   }
+
+  /**
+   * Toggle full job description on careers card
+   */
+  window.toggleJobDesc = function (jobId, btn) {
+    const descEl = document.getElementById('job-desc-' + jobId);
+    if (!descEl) return;
+    const expanded = descEl.classList.toggle('is-expanded');
+    btn.textContent = expanded ? 'Show Less' : 'Read More';
+  };
 
   /**
    * Helper called by "Apply Now" button on job card
