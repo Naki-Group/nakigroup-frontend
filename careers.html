@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="fonts/fontawesome/css/font-awesome.min.css">
 
   <!-- Theme Style -->
-  <link rel="stylesheet" href="css/style.css?v=20261130">
+  <link rel="stylesheet" href="css/style.css?v=20261130b">
 </head>
 
 <body>
@@ -394,8 +394,55 @@ CV/portfolio..."></textarea>
 
 
 
+  <!-- Job Detail Modal (JobNet Style) -->
+  <div class="modal fade" id="jobDetailModal" tabindex="-1" role="dialog" aria-labelledby="jobDetailModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable" role="document">
+      <div class="modal-content jobnet-modal-content">
+        <!-- Modal Header -->
+        <div class="jobnet-modal-header">
+          <div class="jobnet-header-info">
+            <span class="jobnet-company-label">Naki Group Cambodia</span>
+            <h3 class="jobnet-modal-title" id="jobDetailTitle">Job Title</h3>
+            <div class="jobnet-header-meta" id="jobDetailMeta"></div>
+          </div>
+          <div class="jobnet-header-actions">
+            <button type="button" class="btn btn-primary text-white jobnet-apply-btn" id="jobDetailHeaderApply">
+              Apply Now
+            </button>
+            <button type="button" class="close jobnet-close-btn" data-dismiss="modal" aria-label="Close">
+              <span aria-hidden="true">&times;</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Modal Body (2-Column JobNet Layout) -->
+        <div class="modal-body jobnet-modal-body">
+          <div class="row">
+            <!-- Left Main Column -->
+            <div class="col-lg-8 jobnet-main-col" id="jobDetailMainContent">
+              <!-- Populated dynamically by careers-api.js -->
+            </div>
+
+            <!-- Right Overview Sidebar -->
+            <div class="col-lg-4 mt-4 mt-lg-0">
+              <div class="jobnet-overview-card">
+                <h5 class="jobnet-overview-title">Job Overview</h5>
+                <ul class="jobnet-overview-list" id="jobDetailOverviewList">
+                  <!-- Populated dynamically -->
+                </ul>
+                <button type="button" class="btn btn-primary btn-block text-white mt-4 jobnet-apply-btn" id="jobDetailSidebarApply">
+                  Apply for This Position
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="js/main.js"></script>
-  <script src="js/careers-api.js?v=20261130"></script>
+  <script src="js/careers-api.js?v=20261130b"></script>
 </body>
 
 </html>

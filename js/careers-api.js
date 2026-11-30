@@ -78,23 +78,19 @@
       const loc = escapeHtml(job.location || 'Phnom Penh');
       const type = escapeHtml(job.job_type || 'Full-Time');
       const title = escapeHtml(job.title);
-      const rawDesc = job.description || '';
-      const desc = escapeHtml(rawDesc);
-      const isLongDesc = rawDesc.length > 160 || rawDesc.indexOf('\n') !== -1;
 
       html += `
         <div class="job-card" data-aos="fade-up" data-aos-delay="${delay}">
           <div class="job-info">
-            <h3 class="job-title">${title}</h3>
+            <h3 class="job-title" onclick="openJobDetail(${job.id})">${title}</h3>
             <div class="job-badges">
               <span class="job-badge"><i class="fa fa-briefcase"></i> ${dept}</span>
               <span class="job-badge"><i class="fa fa-map-marker"></i> ${loc}</span>
               <span class="job-badge badge-type"><i class="fa fa-clock-o"></i> ${type}</span>
             </div>
-            <p class="job-desc" id="job-desc-${job.id}">${desc}</p>
-            ${isLongDesc ? `<button type="button" class="job-read-more-btn" onclick="toggleJobDesc(${job.id}, this)">Read More</button>` : ''}
           </div>
           <div class="job-action">
+            <button type="button" class="btn btn-job-details" onclick="openJobDetail(${job.id})">View Details</button>
             <a href="#quick-apply" class="btn btn-primary text-white" onclick="selectJobForApply(${job.id}, '${escapeQuote(title)}')">Apply Now</a>
           </div>
         </div>
@@ -151,13 +147,161 @@
   }
 
   /**
-   * Toggle full job description on careers card
+   * Format raw job text into clean headings & bullet points (JobNet style)
    */
-  window.toggleJobDesc = function (jobId, btn) {
-    const descEl = document.getElementById('job-desc-' + jobId);
-    if (!descEl) return;
-    const expanded = descEl.classList.toggle('is-expanded');
-    btn.textContent = expanded ? 'Show Less' : 'Read More';
+  function formatJobText(rawText) {
+    if (!rawText) return '';
+    // Normalize inline " - " bullets or Roman numeral sections into separate lines
+    const normalized = String(rawText)
+      .replace(/\r\n/g, '\n')
+      .replace(/\s+(?=[IVX]+\.\s+[A-Z])/g, '\n')
+      .replace(/:\s+-\s+/g, ':\n- ')
+      .replace(/\.\s+-\s+/g, '.\n- ')
+      .replace(/\s+-\s+(?=[A-Z])/g, '\n- ');
+
+    const lines = normalized.split('\n');
+    let html = '';
+    let inList = false;
+
+    lines.forEach(function (line) {
+      const trimmed = line.trim();
+      if (!trimmed) return;
+
+      if (trimmed.startsWith('- ') || trimmed.startsWith('• ')) {
+        if (!inList) {
+          html += '<ul class="jobnet-bullet-list">';
+          inList = true;
+        }
+        html += '<li>' + escapeHtml(trimmed.slice(2).trim()) + '</li>';
+      } else {
+        if (inList) {
+          html += '</ul>';
+          inList = false;
+        }
+        // Treat short lines ending with ":" or starting with Roman numerals as subheadings
+        const isSubheading = trimmed.endsWith(':') || /^[IVX]+\.\s+/.test(trimmed);
+        if (isSubheading && trimmed.length < 120) {
+          html += '<h6 class="jobnet-subheading">' + escapeHtml(trimmed) + '</h6>';
+        } else {
+          html += '<p class="jobnet-paragraph">' + escapeHtml(trimmed) + '</p>';
+        }
+      }
+    });
+
+    if (inList) html += '</ul>';
+    return html;
+  }
+
+  /**
+   * Open JobNet-style Job Detail Modal
+   */
+  window.openJobDetail = function (jobId) {
+    const job = cachedJobs.find(function (j) { return j.id == jobId; });
+    if (!job) return;
+
+    const title = job.title || 'Position';
+    const dept = job.department || 'General';
+    const loc = job.location || 'Phnom Penh, Cambodia';
+    const type = job.job_type || job.type || 'Full-Time';
+
+    document.getElementById('jobDetailTitle').textContent = title;
+    document.getElementById('jobDetailMeta').innerHTML = `
+      <span><i class="fa fa-briefcase"></i> ${escapeHtml(dept)}</span>
+      <span><i class="fa fa-map-marker"></i> ${escapeHtml(loc)}</span>
+      <span><i class="fa fa-clock-o"></i> ${escapeHtml(type)}</span>
+    `;
+
+    // Main content sections
+    let sectionsHtml = '';
+    if (job.description) {
+      sectionsHtml += `
+        <div class="jobnet-section-box">
+          <h5 class="jobnet-section-heading"><i class="fa fa-file-text-o"></i> Job Description</h5>
+          ${formatJobText(job.description)}
+        </div>
+      `;
+    }
+    if (job.responsibilities) {
+      sectionsHtml += `
+        <div class="jobnet-section-box">
+          <h5 class="jobnet-section-heading"><i class="fa fa-tasks"></i> Key Responsibilities</h5>
+          ${formatJobText(job.responsibilities)}
+        </div>
+      `;
+    }
+    if (job.requirements) {
+      sectionsHtml += `
+        <div class="jobnet-section-box">
+          <h5 class="jobnet-section-heading"><i class="fa fa-check-square-o"></i> Job Requirements</h5>
+          ${formatJobText(job.requirements)}
+        </div>
+      `;
+    }
+    if (job.benefits) {
+      sectionsHtml += `
+        <div class="jobnet-section-box">
+          <h5 class="jobnet-section-heading"><i class="fa fa-gift"></i> Benefits &amp; Perks</h5>
+          ${formatJobText(job.benefits)}
+        </div>
+      `;
+    }
+    document.getElementById('jobDetailMainContent').innerHTML = sectionsHtml;
+
+    // Overview sidebar
+    const postedDate = job.created_at ? new Date(job.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : 'Open';
+    document.getElementById('jobDetailOverviewList').innerHTML = `
+      <li>
+        <i class="fa fa-building-o"></i>
+        <div>
+          <span class="jobnet-overview-label">Company</span>
+          <span class="jobnet-overview-value">Naki Group</span>
+        </div>
+      </li>
+      <li>
+        <i class="fa fa-briefcase"></i>
+        <div>
+          <span class="jobnet-overview-label">Department</span>
+          <span class="jobnet-overview-value">${escapeHtml(dept)}</span>
+        </div>
+      </li>
+      <li>
+        <i class="fa fa-clock-o"></i>
+        <div>
+          <span class="jobnet-overview-label">Employment Type</span>
+          <span class="jobnet-overview-value">${escapeHtml(type)}</span>
+        </div>
+      </li>
+      <li>
+        <i class="fa fa-map-marker"></i>
+        <div>
+          <span class="jobnet-overview-label">Location</span>
+          <span class="jobnet-overview-value">${escapeHtml(loc)}</span>
+        </div>
+      </li>
+      <li>
+        <i class="fa fa-calendar"></i>
+        <div>
+          <span class="jobnet-overview-label">Posted Date</span>
+          <span class="jobnet-overview-value">${escapeHtml(postedDate)}</span>
+        </div>
+      </li>
+    `;
+
+    // Wire apply buttons inside modal
+    const handleApply = function () {
+      if (window.jQuery) {
+        window.jQuery('#jobDetailModal').modal('hide');
+      }
+      setTimeout(function () {
+        window.selectJobForApply(job.id, title);
+      }, 250);
+    };
+    document.getElementById('jobDetailHeaderApply').onclick = handleApply;
+    document.getElementById('jobDetailSidebarApply').onclick = handleApply;
+
+    if (window.jQuery) {
+      window.jQuery('#jobDetailModal').modal('show');
+    }
   };
 
   /**
