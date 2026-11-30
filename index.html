@@ -93,8 +93,8 @@
             traditional Khmer. Symbolizing traits as dominance, ambition, integrity, dignity and capacity, Naki is
             poised for growth and seeks to strengthen our presence in Asia as we build for the future.</p>
           <p class="pt-2 text-center">
-            <a href="about.html" class="btn btn-primary text-white px-4 py-2"
-              style="background-color: #0a3b61; border-color: #0a3b61; border-radius: 8px; font-weight: 600; letter-spacing: 0.5px;">About Us</a>
+            <a href="about.html" class="btn btn-primary text-white px-4 py-2 hero-about-btn"
+              style="background-color: #0a3b61; border-color: #0a3b61; border-radius: 8px; font-weight: 600; letter-spacing: 0.5px;">About Us <i class="fa fa-arrow-right hero-btn-arrow"></i></a>
           </p>
         </div>
       </div>
@@ -499,6 +499,52 @@
 
 
   <script src="js/main.js"></script>
+  <script>
+    (function () {
+      var btn = document.querySelector('.hero-about-btn');
+      if (!btn) return;
+
+      function spawnRipple(e) {
+        var rect = btn.getBoundingClientRect();
+        var size = Math.max(rect.width, rect.height);
+        var clientX = e.touches && e.touches[0] ? e.touches[0].clientX : e.clientX;
+        var clientY = e.touches && e.touches[0] ? e.touches[0].clientY : e.clientY;
+        var x = (clientX || (rect.left + rect.width / 2)) - rect.left - size / 2;
+        var y = (clientY || (rect.top + rect.height / 2)) - rect.top - size / 2;
+
+        var oldRipple = btn.querySelector('.btn-ripple');
+        if (oldRipple) oldRipple.remove();
+
+        var ripple = document.createElement('span');
+        ripple.className = 'btn-ripple';
+        ripple.style.width = ripple.style.height = size + 'px';
+        ripple.style.left = x + 'px';
+        ripple.style.top = y + 'px';
+        btn.appendChild(ripple);
+        btn.classList.add('is-tapped');
+      }
+
+      btn.addEventListener('touchstart', spawnRipple, { passive: true });
+      btn.addEventListener('click', function (e) {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        if (!btn.classList.contains('is-tapped')) {
+          spawnRipple(e);
+        }
+        var targetUrl = btn.getAttribute('href');
+        setTimeout(function () {
+          btn.classList.remove('is-tapped');
+          window.location.href = targetUrl;
+        }, 230);
+      });
+
+      window.addEventListener('pageshow', function () {
+        btn.classList.remove('is-tapped');
+        var r = btn.querySelector('.btn-ripple');
+        if (r) r.remove();
+      });
+    })();
+  </script>
 </body>
 
 </html>
