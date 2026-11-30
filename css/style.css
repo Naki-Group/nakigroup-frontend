@@ -2681,6 +2681,67 @@ textarea.form-control {
   }
 }
 
+/* ===== JobNet-Style Dedicated Job Detail Page ===== */
+.jobnet-page-header {
+  background: linear-gradient(135deg, #0a3b61 0%, #07253d 100%);
+  color: #ffffff;
+  padding: 120px 0 44px 0;
+}
+
+.jobnet-back-link {
+  display: inline-flex;
+  align-items: center;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 0.9rem;
+  font-weight: 500;
+  margin-bottom: 20px;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.jobnet-back-link:hover {
+  color: #d4af37;
+  text-decoration: none;
+}
+
+.jobnet-page-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.jobnet-page-title {
+  color: #ffffff;
+  font-size: 2.15rem;
+  font-weight: 700;
+  margin-bottom: 12px;
+  line-height: 1.25;
+}
+
+.jobnet-page-body {
+  background: #f8fafc;
+  padding: 45px 0 70px 0;
+  min-height: 50vh;
+}
+
+@media (max-width: 767.98px) {
+  .jobnet-page-header {
+    padding: 96px 0 32px 0;
+  }
+  .jobnet-page-title {
+    font-size: 1.55rem;
+  }
+  .jobnet-page-header-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .jobnet-page-body {
+    padding: 28px 0 50px 0;
+  }
+}
+
 /* ===== JobNet-Style Job Detail Modal ===== */
 .jobnet-modal-content {
   border: none;

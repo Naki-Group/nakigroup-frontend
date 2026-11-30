@@ -23,6 +23,10 @@
 
   // Initialize on document ready
   document.addEventListener('DOMContentLoaded', function () {
+    if (document.getElementById('job-detail-container')) {
+      loadJobDetail();
+      return;
+    }
     loadJobs();
     setupFileInput();
     setupFormSubmission();
@@ -53,6 +57,12 @@
         cachedJobs = result.data;
         renderJobs(cachedJobs);
         populatePositionDropdown(cachedJobs);
+
+        // If redirected from job-detail.html?id=... via Apply Now (?apply=<id>)
+        const applyParam = new URLSearchParams(window.location.search).get('apply');
+        if (applyParam) {
+          window.selectJobForApply(applyParam, '');
+        }
       } else {
         renderNoJobs();
       }
@@ -82,7 +92,9 @@
       html += `
         <div class="job-card" data-aos="fade-up" data-aos-delay="${delay}">
           <div class="job-info">
-            <h3 class="job-title" onclick="openJobDetail(${job.id})">${title}</h3>
+            <h3 class="job-title">
+              <a href="job-detail.html?id=${job.id}" style="color: inherit; text-decoration: none;">${title}</a>
+            </h3>
             <div class="job-badges">
               <span class="job-badge"><i class="fa fa-briefcase"></i> ${dept}</span>
               <span class="job-badge"><i class="fa fa-map-marker"></i> ${loc}</span>
@@ -90,7 +102,7 @@
             </div>
           </div>
           <div class="job-action">
-            <button type="button" class="btn btn-job-details" onclick="openJobDetail(${job.id})">View Details</button>
+            <a href="job-detail.html?id=${job.id}" class="btn btn-job-details">View Details</a>
             <a href="#quick-apply" class="btn btn-primary text-white" onclick="selectJobForApply(${job.id}, '${escapeQuote(title)}')">Apply Now</a>
           </div>
         </div>
@@ -193,17 +205,73 @@
   }
 
   /**
-   * Open JobNet-style Job Detail Modal
+   * Load and render dedicated Job Detail Page (job-detail.html?id=...)
    */
-  window.openJobDetail = function (jobId) {
-    const job = cachedJobs.find(function (j) { return j.id == jobId; });
-    if (!job) return;
+  async function loadJobDetail() {
+    const jobId = new URLSearchParams(window.location.search).get('id');
+    const mainCol = document.getElementById('jobDetailMainContent');
+    if (!jobId) {
+      if (mainCol) {
+        mainCol.innerHTML = `
+          <div class="jobnet-section-box text-center py-5">
+            <h5 class="text-muted mb-3">Job position not specified.</h5>
+            <a href="careers.html" class="btn btn-primary text-white">Back to Careers</a>
+          </div>
+        `;
+      }
+      return;
+    }
 
+    try {
+      let job = null;
+      const res = await fetch(`${API_BASE_URL}/jobs/${encodeURIComponent(jobId)}`);
+      if (res.ok) {
+        const result = await res.json();
+        job = result.data || result;
+      }
+
+      // Fallback: fetch all jobs and match by ID
+      if (!job || !job.id) {
+        const listRes = await fetch(`${API_BASE_URL}/jobs`);
+        if (listRes.ok) {
+          const listResult = await listRes.json();
+          if (listResult.success && Array.isArray(listResult.data)) {
+            job = listResult.data.find(function (j) { return j.id == jobId; });
+          }
+        }
+      }
+
+      if (!job || !job.id) {
+        throw new Error('Job not found');
+      }
+
+      renderJobDetailPage(job);
+    } catch (err) {
+      console.error('Error loading job detail:', err);
+      document.getElementById('jobDetailTitle').textContent = 'Position Not Found';
+      if (mainCol) {
+        mainCol.innerHTML = `
+          <div class="jobnet-section-box text-center py-5">
+            <i class="fa fa-exclamation-circle fa-2x text-warning mb-3"></i>
+            <h5>Unable to Load Job Details</h5>
+            <p class="text-muted mb-4">This position may have been closed or removed.</p>
+            <a href="careers.html" class="btn btn-primary text-white">View All Open Positions</a>
+          </div>
+        `;
+      }
+    }
+  }
+
+  /**
+   * Populate the dedicated Job Detail Page (JobNet style)
+   */
+  function renderJobDetailPage(job) {
     const title = job.title || 'Position';
     const dept = job.department || 'General';
     const loc = job.location || 'Phnom Penh, Cambodia';
     const type = job.job_type || job.type || 'Full-Time';
 
+    document.title = title + ' – Naki Group';
     document.getElementById('jobDetailTitle').textContent = title;
     document.getElementById('jobDetailMeta').innerHTML = `
       <span><i class="fa fa-briefcase"></i> ${escapeHtml(dept)}</span>
@@ -287,22 +355,12 @@
       </li>
     `;
 
-    // Wire apply buttons inside modal
-    const handleApply = function () {
-      if (window.jQuery) {
-        window.jQuery('#jobDetailModal').modal('hide');
-      }
-      setTimeout(function () {
-        window.selectJobForApply(job.id, title);
-      }, 250);
-    };
-    document.getElementById('jobDetailHeaderApply').onclick = handleApply;
-    document.getElementById('jobDetailSidebarApply').onclick = handleApply;
-
-    if (window.jQuery) {
-      window.jQuery('#jobDetailModal').modal('show');
-    }
-  };
+    const applyUrl = `careers.html?apply=${encodeURIComponent(job.id)}#quick-apply`;
+    const headerApply = document.getElementById('jobDetailHeaderApply');
+    const sidebarApply = document.getElementById('jobDetailSidebarApply');
+    if (headerApply) headerApply.setAttribute('href', applyUrl);
+    if (sidebarApply) sidebarApply.setAttribute('href', applyUrl);
+  }
 
   /**
    * Helper called by "Apply Now" button on job card
