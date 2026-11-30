@@ -3921,19 +3921,10 @@ textarea.form-control {
   100% { left: 160%; }
 }
 
-.hero-about-btn .hero-btn-arrow {
-  font-size: 13px;
-  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
 .hero-about-btn:hover {
   transform: translateY(-2px);
   box-shadow: 0 10px 26px rgba(212, 175, 55, 0.45), 0 4px 12px rgba(10, 59, 97, 0.45);
   border-color: #d4af37 !important;
-}
-
-.hero-about-btn:hover .hero-btn-arrow {
-  transform: translateX(4px);
 }
 
 .hero-about-btn:active,
@@ -3942,11 +3933,6 @@ textarea.form-control {
   background-color: #0d4b7a !important;
   border-color: #d4af37 !important;
   box-shadow: 0 0 24px rgba(212, 175, 55, 0.7), 0 4px 14px rgba(10, 59, 97, 0.5) !important;
-}
-
-.hero-about-btn:active .hero-btn-arrow,
-.hero-about-btn.is-tapped .hero-btn-arrow {
-  transform: translateX(6px);
 }
 
 .hero-about-btn .btn-ripple {
