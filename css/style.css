@@ -871,7 +871,8 @@ textarea.form-control {
 
 .inner-page .site-hero-inner {
   height: 55vh;
-  min-height: 420px; }
+  min-height: 420px;
+  padding-top: 75px; }
 
 @media (max-width: 767.98px) {
   .site-hero.inner-page,
@@ -879,6 +880,9 @@ textarea.form-control {
   .site-hero.inner-page.overlay:before {
     height: 38vh !important;
     min-height: 270px !important;
+  }
+  .inner-page .site-hero-inner {
+    padding-top: 60px;
   }
 }
 
