@@ -184,7 +184,7 @@ textarea.form-control {
 .site-logo-img {
   height: 100%;
   width: auto;
-  max-height: 55px;
+  max-height: 48px;
 }
 
 /* ===== Desktop Navigation ===== */
@@ -390,8 +390,8 @@ textarea.form-control {
   }
   
   .site-logo-img {
-    height: 48px !important;
-    max-height: 48px !important;
+    height: 44px !important;
+    max-height: 44px !important;
     width: auto;
   }
   
@@ -436,8 +436,8 @@ textarea.form-control {
     height: 48px;
   }
   .site-logo-img {
-    height: 42px !important;
-    max-height: 42px !important;
+    height: 40px !important;
+    max-height: 40px !important;
   }
 }
 .site-navbar {
