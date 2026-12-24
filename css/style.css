@@ -4215,7 +4215,6 @@ textarea.form-control {
   justify-content: center;
   gap: 8px;
   -webkit-tap-highlight-color: transparent;
-  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease, background-color 0.25s ease, border-color 0.25s ease !important;
   box-shadow: 0 6px 20px rgba(10, 59, 97, 0.4);
 }
 
@@ -4237,16 +4236,25 @@ textarea.form-control {
   100% { left: 160%; }
 }
 
-.hero-about-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 26px rgba(212, 175, 55, 0.45), 0 4px 12px rgba(10, 59, 97, 0.45);
-  border-color: #d4af37 !important;
+/* Share the About Us hover treatment with buttons and project status labels. */
+:is(a.btn, button, input.btn:where([type="submit"]), .btn-project-icon, .press-filter-btn, .project-handover-label) {
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease,
+    background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
 }
 
-.hero-about-btn:active,
-.hero-about-btn.is-tapped {
+:is(a.btn, button, input.btn:where([type="submit"]), .btn-project-icon, .press-filter-btn, .project-handover-label):hover:where(:not(:disabled, .disabled, [aria-disabled="true"])) {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px rgba(10, 59, 97, 0.45);
+  background-color: #c1c5c9 !important;
+  border-color: #c1c5c9 !important;
+  color: #0a3b61 !important;
+}
+
+a.hero-about-btn:active,
+a.hero-about-btn.is-tapped {
   transform: scale(0.92) !important;
   background-color: #0d4b7a !important;
+  color: #fff !important;
   border-color: #d4af37 !important;
   box-shadow: 0 0 24px rgba(212, 175, 55, 0.7), 0 4px 14px rgba(10, 59, 97, 0.5) !important;
 }
