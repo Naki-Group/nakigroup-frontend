@@ -187,16 +187,15 @@
             <label for="login-username" class="font-weight-bold small text-muted">USERNAME OR EMAIL</label>
             <div class="input-group">
               <div class="input-group-prepend"><span class="input-group-text bg-white"><i class="fa fa-user text-muted"></i></span></div>
-              <input type="text" id="login-username" class="form-control" placeholder="admin" value="admin" required autofocus>
+              <input type="text" id="login-username" class="form-control" autocomplete="username" required autofocus>
             </div>
           </div>
           <div class="form-group mb-4">
             <label for="login-password" class="font-weight-bold small text-muted">PASSWORD</label>
             <div class="input-group">
               <div class="input-group-prepend"><span class="input-group-text bg-white"><i class="fa fa-lock text-muted"></i></span></div>
-              <input type="password" id="login-password" class="form-control" placeholder="admin123" value="admin123" required>
+              <input type="password" id="login-password" class="form-control" autocomplete="current-password" required>
             </div>
-            <!-- <small class="form-text text-muted">Default HR Login: <code>admin</code> / <code>admin123</code></small> -->
           </div>
           <button type="submit" id="btn-login-submit" class="btn btn-primary btn-block py-2 font-weight-bold" style="background: var(--primary); border: none;">
             <i class="fa fa-sign-in mr-2"></i> Sign In to Portal
@@ -290,6 +289,11 @@
                 <i class="fa fa-file-text-o mr-1"></i> Candidate Applications (<span id="tab-applicants-count">0</span>)
               </a>
             </li>
+            <li class="nav-item d-none" id="hr-accounts-nav">
+              <a class="nav-link" id="hr-accounts-tab" data-toggle="tab" href="#tab-hr-accounts" role="tab">
+                <i class="fa fa-users mr-1"></i> HR Accounts
+              </a>
+            </li>
           </ul>
 
           <div id="tab-header-actions">
@@ -300,6 +304,48 @@
         </div>
 
         <div class="tab-content">
+          <div class="tab-pane fade" id="tab-hr-accounts" role="tabpanel" aria-labelledby="hr-accounts-tab">
+            <div class="p-3">
+              <div id="hr-account-message" role="status" aria-live="polite"></div>
+              <form id="hr-create-form" autocomplete="off">
+                <h2 class="h5">Create HR Account</h2>
+                <div class="form-row">
+                  <div class="form-group col-sm-6 col-lg-3">
+                    <label for="hr-full-name">Full name</label>
+                    <input id="hr-full-name" name="fullName" class="form-control" maxlength="100" required>
+                  </div>
+                  <div class="form-group col-sm-6 col-lg-3">
+                    <label for="hr-username">Username</label>
+                    <input id="hr-username" name="username" class="form-control" minlength="3" maxlength="50" required>
+                  </div>
+                  <div class="form-group col-sm-6 col-lg-3">
+                    <label for="hr-email">Email</label>
+                    <input id="hr-email" name="email" class="form-control" type="email" maxlength="100" required>
+                  </div>
+                  <div class="form-group col-sm-6 col-lg-3">
+                    <label for="hr-password">Initial password</label>
+                    <input id="hr-password" name="password" class="form-control" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Create Account</button>
+              </form>
+              <form id="hr-reset-form" class="border rounded mt-3 p-3" hidden>
+                <h2 class="h5" id="hr-reset-title">Reset Password</h2>
+                <div class="form-group">
+                  <label for="hr-new-password">New password</label>
+                  <input id="hr-new-password" name="password" class="form-control" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Reset Password</button>
+                <button type="button" id="hr-reset-cancel" class="btn btn-outline-secondary">Cancel</button>
+              </form>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-hover table-admin mb-0">
+                <thead><tr><th>Name</th><th>Username</th><th>Email</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody id="hr-accounts-body"></tbody>
+              </table>
+            </div>
+          </div>
           <!-- TAB 1: JOBS TABLE -->
           <div class="tab-pane fade show active" id="tab-jobs" role="tabpanel">
             <div class="table-responsive">
@@ -485,11 +531,14 @@
     const API_BASE_URL = isLocal ? 'http://localhost:5000/api' : (isMainDomain ? '/api' : 'https://nakigroup.com/api');
     let currentAuthToken = localStorage.getItem('naki_hr_token') || '';
     let cachedAdminJobs = [];
+    let hrAccounts = [];
+    let resetAccountId;
 
     document.addEventListener('DOMContentLoaded', function () {
       checkAuth();
       setupAuthHandlers();
       setupJobFormHandler();
+      setupHrAccounts();
     });
 
     /**
@@ -508,16 +557,17 @@
         const data = await res.json();
         if (res.ok && data.success) {
           document.getElementById('user-display-name').innerHTML = `<i class="fa fa-user-circle mr-1"></i> ${escapeHtml(data.user.full_name)} (${escapeHtml(data.user.username)})`;
-          showDashboardScreen();
+          showDashboardScreen(data.user.role);
           loadDashboardData();
         } else {
           logout();
         }
       } catch (err) {
         console.error('Auth verification error:', err);
-        // Show dashboard with token in case offline or let user retry
-        showDashboardScreen();
-        loadDashboardData();
+        showLoginScreen();
+        const alertBox = document.getElementById('login-alert');
+        alertBox.textContent = 'Unable to verify your session. Please try signing in again.';
+        alertBox.style.display = 'block';
       }
     }
 
@@ -526,7 +576,8 @@
       document.getElementById('dashboard-screen').style.display = 'none';
     }
 
-    function showDashboardScreen() {
+    function showDashboardScreen(role) {
+      document.getElementById('hr-accounts-nav').classList.toggle('d-none', role !== 'super_admin');
       document.getElementById('login-screen').style.display = 'none';
       document.getElementById('dashboard-screen').style.display = 'block';
     }
@@ -534,6 +585,15 @@
     function logout() {
       localStorage.removeItem('naki_hr_token');
       currentAuthToken = '';
+      $('#jobs-tab').tab('show');
+      document.getElementById('hr-accounts-nav').classList.add('d-none');
+      document.getElementById('hr-accounts-body').replaceChildren();
+      document.getElementById('hr-create-form').reset();
+      const notice = document.getElementById('hr-account-message');
+      notice.className = '';
+      notice.replaceChildren();
+      closeHrResetForm();
+      hrAccounts = [];
       showLoginScreen();
     }
 
@@ -572,7 +632,8 @@
               currentAuthToken = data.token;
               localStorage.setItem('naki_hr_token', data.token);
               document.getElementById('user-display-name').innerHTML = `<i class="fa fa-user-circle mr-1"></i> ${escapeHtml(data.user.fullName)} (${escapeHtml(data.user.username)})`;
-              showDashboardScreen();
+              document.getElementById('login-password').value = '';
+              showDashboardScreen(data.user.role);
               loadDashboardData();
             } else {
               alertBox.textContent = data.message || 'Invalid username or password.';
@@ -589,9 +650,110 @@
       }
     }
 
-    /**
-     * Load Dashboard Data
-     */
+    function setupHrAccounts() {
+      $('#adminTabs a[data-toggle="tab"]').on('shown.bs.tab', function () {
+        document.getElementById('tab-header-actions').classList.toggle('d-none', this.id === 'hr-accounts-tab');
+        if (this.id === 'hr-accounts-tab') loadHrAccounts();
+      });
+
+      const createForm = document.getElementById('hr-create-form');
+      const resetForm = document.getElementById('hr-reset-form');
+      createForm.addEventListener('submit', event => {
+        event.preventDefault();
+        saveHrAccount(createForm.querySelector('[type="submit"]'), '', 'POST',
+          Object.fromEntries(new FormData(createForm)), () => createForm.reset());
+      });
+      resetForm.addEventListener('submit', event => {
+        event.preventDefault();
+        saveHrAccount(resetForm.querySelector('[type="submit"]'), `/${resetAccountId}/password`, 'PATCH',
+          { password: resetForm.elements.password.value }, closeHrResetForm);
+      });
+      document.getElementById('hr-reset-cancel').addEventListener('click', closeHrResetForm);
+      document.getElementById('hr-accounts-body').addEventListener('click', event => {
+        const button = event.target.closest('[data-hr-action]');
+        if (!button) return;
+        const account = hrAccounts.find(item => item.id === Number(button.dataset.accountId));
+        if (!account) return;
+
+        if (button.dataset.hrAction === 'reset') {
+          closeHrResetForm();
+          resetAccountId = account.id;
+          document.getElementById('hr-reset-title').textContent = `Reset Password for ${account.username}`;
+          resetForm.hidden = false;
+          resetForm.elements.password.focus();
+          return;
+        }
+        saveHrAccount(button, `/${account.id}/status`, 'PATCH', { active: !account.is_active });
+      });
+    }
+
+    function closeHrResetForm() {
+      const form = document.getElementById('hr-reset-form');
+      form.reset();
+      form.hidden = true;
+      resetAccountId = undefined;
+    }
+
+    function showHrMessage(message, error = false) {
+      const notice = document.getElementById('hr-account-message');
+      notice.className = `alert alert-${error ? 'danger' : 'success'}`;
+      notice.textContent = message;
+    }
+
+    async function requestHrAccounts(path = '', method = 'GET', body) {
+      const token = currentAuthToken;
+      const response = await fetch(`${API_BASE_URL}/auth/hr-accounts${path}`, {
+        method,
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      if (currentAuthToken !== token) return;
+      const data = await response.json();
+      if (currentAuthToken !== token) return;
+      if (response.status === 401) logout();
+      if (!response.ok) throw new Error(data.message || 'Unable to manage HR accounts.');
+      return data;
+    }
+
+    async function saveHrAccount(button, path, method, body, onSuccess) {
+      const token = currentAuthToken;
+      button.disabled = true;
+      try {
+        const data = await requestHrAccounts(path, method, body);
+        if (!data) return;
+        if (onSuccess) onSuccess();
+        showHrMessage(data.message);
+        await loadHrAccounts();
+      } catch (err) {
+        if (currentAuthToken === token) showHrMessage(err.message, true);
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function loadHrAccounts() {
+      const token = currentAuthToken;
+      try {
+        const data = await requestHrAccounts();
+        if (!data) return;
+        hrAccounts = data.accounts;
+        document.getElementById('hr-accounts-body').innerHTML = hrAccounts.map(account => `
+          <tr>
+            <td>${escapeHtml(account.full_name)}</td>
+            <td>${escapeHtml(account.username)}</td>
+            <td>${escapeHtml(account.email)}</td>
+            <td><span class="badge badge-${account.is_active ? 'success' : 'secondary'}">${account.is_active ? 'Active' : 'Disabled'}</span></td>
+            <td>
+              <button type="button" class="btn btn-sm btn-outline-secondary mr-1" data-hr-action="status" data-account-id="${Number(account.id)}">${account.is_active ? 'Disable' : 'Enable'}</button>
+              <button type="button" class="btn btn-sm btn-outline-primary" data-hr-action="reset" data-account-id="${Number(account.id)}">Reset Password</button>
+            </td>
+          </tr>
+        `).join('') || '<tr><td colspan="5" class="text-center text-muted py-3">No HR accounts yet.</td></tr>';
+      } catch (err) {
+        if (currentAuthToken === token) showHrMessage(err.message, true);
+      }
+    }
+
     function loadDashboardData() {
       loadJobsAdmin();
       loadApplications();
@@ -650,13 +812,13 @@
             </td>
             <td>${statusBadge}</td>
             <td class="text-right">
-              <button class="btn btn-sm btn-outline-secondary mr-1" title="Toggle Open/Close" onclick="toggleJobStatus(${j.id}, '${j.status}')">
+              <button class="btn btn-sm btn-outline-secondary mr-1" title="Toggle Open/Close" onclick="toggleJobStatus(${Number(j.id)}, '${j.status === 'open' ? 'open' : 'closed'}')">
                 <i class="fa fa-power-off"></i>
               </button>
               <button class="btn btn-sm btn-outline-primary mr-1" title="Edit Job" onclick="openEditJobModal(${j.id})">
                 <i class="fa fa-pencil"></i>
               </button>
-              <button class="btn btn-sm btn-outline-danger" title="Delete Job" onclick="deleteJob(${j.id}, '${escapeQuote(j.title)}')">
+              <button class="btn btn-sm btn-outline-danger" title="Delete Job" data-title="${escapeHtml(j.title)}" onclick="deleteJob(${Number(j.id)}, this.dataset.title)">
                 <i class="fa fa-trash"></i>
               </button>
             </td>
@@ -744,7 +906,7 @@
               <button class="btn btn-sm btn-outline-info mr-1" title="View Note & Details" onclick="viewAppDetails(${app.id})">
                 <i class="fa fa-eye"></i>
               </button>
-              <button class="btn btn-sm btn-outline-danger" title="Delete Application" onclick="deleteApplication(${app.id}, '${escapeQuote(app.full_name)}')">
+              <button class="btn btn-sm btn-outline-danger" title="Delete Application" data-name="${escapeHtml(app.full_name)}" onclick="deleteApplication(${Number(app.id)}, this.dataset.name)">
                 <i class="fa fa-trash"></i>
               </button>
             </td>
@@ -1041,10 +1203,6 @@
         .replace(/'/g, '&#039;');
     }
 
-    function escapeQuote(str) {
-      if (!str) return '';
-      return String(str).replace(/'/g, "\\'");
-    }
   </script>
 </body>
 </html>
